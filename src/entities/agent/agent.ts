@@ -57,7 +57,10 @@ export class Agent {
     return new Agent(privateKey);
   }
 
-  // The agent key comes from a CSPRNG; the wallet is not asked to sign anything.
+  /**
+   * Generates a new random agent key; the wallet is not asked to sign anything.
+   * Store `privateKey`: it cannot be recreated (restore with `Agent.createFromPrivateKey`).
+   */
   static async create(_userWalletClient: WalletClient): Promise<{ agent: Agent; privateKey: Hex }> {
     const privateKey = generatePrivateKey();
     const agent = new Agent(privateKey);
