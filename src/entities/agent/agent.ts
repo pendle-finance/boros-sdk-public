@@ -1,5 +1,5 @@
-import { http, Address, Hex, WalletClient, createWalletClient, encodeFunctionData, toHex } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { http, Address, Hex, WalletClient, createWalletClient, encodeFunctionData } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { base } from 'viem/chains';
 import { getRouterAddress } from '../../addresses';
 import { RPC_URL } from '../../common';
@@ -7,7 +7,6 @@ import { iRouterAbi } from '../../contracts/abis/viemAbis';
 import { ApproveAgentMessage, Account as BorosAccount } from '../../types/common';
 import { getUserAddressFromWalletClient, signApproveAgentMessage } from '../../utils';
 import { maxBigInt } from '../../utils/math';
-import { getWelcomeMessage } from '../../utils/signing/common';
 import { publicClient } from '../publicClient';
 
 let internalAgent: Agent | null;
@@ -58,15 +57,12 @@ export class Agent {
     return new Agent(privateKey);
   }
 
-  static async create(userWalletClient: WalletClient): Promise<{ agent: Agent; privateKey: Hex }> {
-    const message = getWelcomeMessage();
-    const [userAddress] = await userWalletClient.getAddresses();
-    const signature = await userWalletClient.signMessage({ account: userWalletClient.account ?? userAddress, message });
-    const privateKey = toHex(
-      BigInt(signature) & BigInt('0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff'),
-      { size: 32 }
-    );
-
+  /**
+   * Generates a new random agent key; the wallet is not asked to sign anything.
+   * Store `privateKey`: it cannot be recreated (restore with `Agent.createFromPrivateKey`).
+   */
+  static async create(_userWalletClient: WalletClient): Promise<{ agent: Agent; privateKey: Hex }> {
+    const privateKey = generatePrivateKey();
     const agent = new Agent(privateKey);
     return { agent, privateKey };
   }
